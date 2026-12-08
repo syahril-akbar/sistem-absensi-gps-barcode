@@ -18,23 +18,39 @@ class LeaveRequestComponent extends Component
     use InteractsWithBanner, WithPagination;
 
     public string $filter = 'pending';
+
     public ?string $type = null;
+
     public ?string $month = null;
+
     public ?string $week = null;
+
     public ?string $date = null;
+
     public ?string $division = null;
+
     public ?string $jobTitle = null;
+
+    public ?string $userId = null;
+
     public ?string $search = null;
 
     public string $sortBy = 'created_at';
+
     public string $sortDir = 'desc';
 
     public ?string $rejectReason = null;
+
     public ?int $rejectingId = null;
+
     public bool $showDetailModal = false;
+
     public ?int $selectedRequestId = null;
+
     public bool $confirmingApproval = false;
+
     public ?int $approvingId = null;
+
     public string $approvingName = '';
 
     public function viewDetail($id): void
@@ -147,6 +163,7 @@ class LeaveRequestComponent extends Component
         $this->date = null;
         $this->division = null;
         $this->jobTitle = null;
+        $this->userId = null;
         $this->search = null;
         $this->resetPage();
     }
@@ -161,7 +178,7 @@ class LeaveRequestComponent extends Component
 
     public function updating($key): void
     {
-        if (in_array($key, ['filter', 'type', 'division', 'jobTitle', 'search'], true)) {
+        if (in_array($key, ['filter', 'type', 'division', 'jobTitle', 'userId', 'search'], true)) {
             $this->resetPage();
         }
         if ($key === 'month') {
@@ -192,6 +209,7 @@ class LeaveRequestComponent extends Component
                 date: $this->date,
                 division: $this->division,
                 jobTitle: $this->jobTitle,
+                userId: $this->userId,
                 search: $this->search,
             );
 
@@ -210,11 +228,82 @@ class LeaveRequestComponent extends Component
             ? LeaveRequest::with(['user.division', 'user.jobTitle', 'reviewer'])->find($this->selectedRequestId)
             : null;
 
+        $users = User::where('group', 'user')
+            ->when($this->division, fn ($q) => $q->where('division_id', $this->division))
+            ->when($this->jobTitle, fn ($q) => $q->where('job_title_id', $this->jobTitle))
+            ->orderBy('name')
+            ->get(['id', 'name', 'nip']);
+
+        $selectedUser = null;
+        $calendarData = null;
+        if ($this->userId) {
+            $selectedUser = User::with(['division', 'jobTitle'])
+                ->where('group', 'user')
+                ->find($this->userId);
+
+            if ($selectedUser) {
+                $calBase = $this->month ?? $this->week ?? $this->date ?? date('Y-m-d');
+                $calCarbon = Carbon::parse($calBase);
+                $calStart = $calCarbon->copy()->startOfMonth();
+                $calEnd = $calCarbon->copy()->endOfMonth();
+                $calDates = $calStart->range($calEnd)->toArray();
+
+                $monthLeaveRequests = LeaveRequest::where('user_id', $selectedUser->id)
+                    ->when($this->filter !== 'all', fn ($q) => $q->where('status', $this->filter))
+                    ->when($this->type && $this->type !== 'all', fn ($q) => $q->where('type', $this->type))
+                    ->whereDate('from_date', '<=', $calEnd->toDateString())
+                    ->whereDate('to_date', '>=', $calStart->toDateString())
+                    ->orderBy('from_date')
+                    ->get();
+
+                $leaveDayMap = [];
+                foreach ($monthLeaveRequests as $lr) {
+                    $rangeStart = $lr->from_date->copy()->max($calStart);
+                    $rangeEnd = ($lr->to_date ?? $lr->from_date)->copy()->min($calEnd);
+                    foreach ($rangeStart->range($rangeEnd) as $d) {
+                        $leaveDayMap[$d->format('Y-m-d')] = [
+                            'id' => $lr->id,
+                            'type' => $lr->type,
+                            'status' => $lr->status,
+                        ];
+                    }
+                }
+
+                $allUserLeaves = LeaveRequest::where('user_id', $selectedUser->id)
+                    ->when($this->filter !== 'all', fn ($q) => $q->where('status', $this->filter))
+                    ->when($this->type && $this->type !== 'all', fn ($q) => $q->where('type', $this->type))
+                    ->when($this->month || $this->week || $this->date, function ($q) {
+                        $q->filter(month: $this->month, week: $this->week, date: $this->date);
+                    })
+                    ->get();
+
+                $calendarData = [
+                    'monthLabel' => $calCarbon->locale('id')->isoFormat('MMMM Y'),
+                    'start' => $calStart,
+                    'end' => $calEnd,
+                    'dates' => $calDates,
+                    'leaveDayMap' => $leaveDayMap,
+                    'summary' => [
+                        'total' => $allUserLeaves->count(),
+                        'total_days' => $allUserLeaves->sum('duration_days'),
+                        'excused' => $allUserLeaves->where('type', 'excused')->count(),
+                        'sick' => $allUserLeaves->where('type', 'sick')->count(),
+                        'approved' => $allUserLeaves->where('status', 'approved')->count(),
+                        'pending' => $allUserLeaves->where('status', 'pending')->count(),
+                        'rejected' => $allUserLeaves->where('status', 'rejected')->count(),
+                    ],
+                ];
+            }
+        }
+
         return view('livewire.admin.leave-requests', [
             'requests' => $requests,
             'pendingCount' => LeaveRequest::where('status', 'pending')->count(),
             'divisions' => Division::orderBy('name')->get(['id', 'name']),
             'jobTitles' => JobTitle::orderBy('name')->get(['id', 'name']),
+            'users' => $users,
+            'selectedUser' => $selectedUser,
+            'calendarData' => $calendarData,
             'detailRequest' => $detailRequest,
         ]);
     }

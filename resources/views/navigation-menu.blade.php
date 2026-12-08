@@ -1,12 +1,16 @@
-<nav x-data="{ open: false }" class="sticky top-0 z-40 border-b border-gray-100 bg-white/90 backdrop-blur-md dark:border-gray-700 dark:bg-gray-800/90">
+<nav x-data="{ open: false }" class="sticky top-0 z-40 border-b border-gray-200 bg-white shadow-2xs dark:border-gray-700 dark:bg-gray-800 {{ Auth::user()->isAdmin ? 'lg:hidden' : '' }}">
   <!-- Primary Navigation Menu -->
-  <div class="mx-auto max-w-7xl px-4 sm:px-6 {{ Auth::user()->isAdmin ? 'lg:max-w-none lg:px-0' : 'lg:px-8' }}">
-    <div class="flex h-16 justify-between">
-      <div class="flex items-center gap-2 {{ Auth::user()->isAdmin ? 'lg:ps-3' : '' }}">
+  <div class="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+    <div class="flex h-14 justify-between gap-2 sm:h-16">
+      <div class="flex min-w-0 items-center gap-2.5">
         <!-- Logo + App Name -->
-        <a href="{{ Auth::user()->isAdmin ? route('admin.dashboard') : route('home') }}" class="flex items-center gap-2">
-          <x-application-mark class="h-10 w-auto object-contain" />
-          <span class="hidden whitespace-nowrap text-base font-bold text-gray-900 dark:text-white sm:inline">Absensi Karyawan</span>
+        <a href="{{ Auth::user()->isAdmin ? route('admin.dashboard') : route('home') }}"
+          class="flex min-w-0 items-center gap-2.5 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91]">
+          <x-application-mark class="h-9 w-auto shrink-0 object-contain" />
+          <div class="min-w-0 leading-tight">
+            <span class="block truncate text-sm font-bold tracking-tight text-slate-900 dark:text-white sm:text-base">Sistem Absensi</span>
+            <span class="hidden text-[10px] font-semibold tracking-wider text-slate-400 uppercase dark:text-gray-400 sm:block">BAPEKOM VIII</span>
+          </div>
         </a>
 
         <!-- Navigation Links -->
@@ -109,39 +113,44 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-1 {{ Auth::user()->isAdmin ? 'lg:pe-4' : '' }}">
-        <div class="hidden sm:ms-4 sm:flex sm:items-center sm:gap-1">
+      <div class="flex shrink-0 items-center gap-1.5">
+        <div class="hidden sm:ms-4 sm:flex sm:items-center sm:gap-2">
           <x-install-prompt compact />
 
           <x-theme-toggle />
 
           <!-- Settings Dropdown -->
           <div class="relative ms-1">
-            <x-dropdown align="right" width="48">
+            <x-dropdown align="right" width="56">
               <x-slot name="trigger">
-                @if (Laravel\Jetstream\Jetstream::managesProfilePhotos())
-                  <button
-                    class="flex items-center gap-2 rounded-full p-1 transition hover:bg-gray-100 focus:outline-none dark:hover:bg-gray-700">
-                    <img class="h-9 w-9 rounded-full object-cover" src="{{ Auth::user()->profile_photo_url }}"
-                      alt="{{ Auth::user()->name }}" />
-                    <span class="hidden text-sm font-medium text-gray-700 dark:text-gray-200 lg:inline">{{ Auth::user()->name }}</span>
-                  </button>
-                @else
-                  <span class="inline-flex rounded-md">
-                    <button type="button"
-                      class="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-2 text-sm font-medium leading-4 text-gray-700 transition duration-150 ease-in-out hover:bg-gray-200 focus:outline-none dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">
-                      <span class="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
-                        {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                @php
+                  $nameParts = preg_split('/\s+/', trim(Auth::user()->name)) ?: [];
+                  $initials = count($nameParts) > 1
+                      ? strtoupper(substr($nameParts[0], 0, 1) . substr(end($nameParts), 0, 1))
+                      : strtoupper(substr(Auth::user()->name, 0, 2));
+                @endphp
+                <button type="button"
+                  class="flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1.5 text-left transition-colors duration-150 hover:border-slate-200 hover:bg-slate-100 focus:outline-none dark:hover:border-gray-700 dark:hover:bg-gray-700">
+                  <div class="relative shrink-0">
+                    @if (Laravel\Jetstream\Jetstream::managesProfilePhotos())
+                      <img class="h-8 w-8 rounded-lg object-cover shadow-xs" src="{{ Auth::user()->profile_photo_url }}"
+                        alt="{{ Auth::user()->name }}" />
+                    @else
+                      <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0B3D91] text-xs font-bold text-white shadow-xs dark:bg-blue-600">
+                        {{ $initials }}
                       </span>
-                      <span class="hidden lg:inline">{{ Auth::user()->name }}</span>
-
-                      <svg class="-me-0.5 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                        stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                      </svg>
-                    </button>
-                  </span>
-                @endif
+                    @endif
+                    <span class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-gray-800"></span>
+                  </div>
+                  <div class="hidden min-w-0 leading-tight lg:block">
+                    <span class="block max-w-[140px] truncate text-xs font-semibold text-slate-900 dark:text-white">{{ Auth::user()->name }}</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-gray-400">{{ Auth::user()->isAdmin ? 'Admin' : 'Pengguna' }}</span>
+                  </div>
+                  <svg class="h-4 w-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                    stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" />
+                  </svg>
+                </button>
               </x-slot>
 
               <x-slot name="content">
@@ -193,7 +202,7 @@
         <x-theme-toggle class="sm:hidden" />
 
         @if (Auth::user()->isAdmin)
-          <span class="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 sm:hidden">
+          <span class="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-semibold text-[#0B3D91] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300 sm:hidden">
             Admin
           </span>
         @endif
@@ -201,7 +210,7 @@
         <form method="POST" action="{{ route('logout') }}" x-data class="flex items-center sm:hidden">
           @csrf
           <button type="submit" aria-label="Keluar" title="Keluar"
-            class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition duration-150 ease-in-out hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-rose-900/30 dark:hover:text-rose-300">
+            class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-rose-900/30 dark:hover:text-rose-300">
             <x-heroicon-o-arrow-right-start-on-rectangle class="h-4 w-4" />
           </button>
         </form>

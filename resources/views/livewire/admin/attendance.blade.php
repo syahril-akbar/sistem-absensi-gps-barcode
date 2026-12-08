@@ -2,6 +2,16 @@
   use Illuminate\Support\Carbon;
   $showUserDetail = !$month || $week || $date; // is week or day filter
   $isPerDayFilter = isset($date);
+  $hasActiveFilters = filled($userId) || filled($division) || filled($jobTitle) || filled($search) || filled($month) || filled($week);
+  $reportParams = array_filter([
+      'month' => $month,
+      'week' => $week,
+      'date' => $date,
+      'division' => $division,
+      'jobTitle' => $jobTitle,
+      'user_id' => $userId,
+      'search' => $search,
+  ], fn ($v) => $v !== null && $v !== '');
 @endphp
 <div>
   @pushOnce('styles')
@@ -12,16 +22,25 @@
   {{-- Filter card --}}
   <div class="rounded-3xl bg-white p-5 shadow-sm dark:bg-gray-800 sm:p-6">
     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <h3 class="text-sm font-bold text-gray-900 dark:text-white">Filter Rekap Absensi</h3>
+      <div class="flex items-center gap-3">
+        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Filter Rekap Absensi</h3>
+        @if ($hasActiveFilters)
+          <button type="button" wire:click="resetFilters"
+            class="text-xs font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300">
+            Reset Filter
+          </button>
+        @endif
+      </div>
       <x-secondary-button
-        href="{{ route('admin.attendances.report', ['month' => $month, 'week' => $week, 'date' => $date, 'division' => $division, 'jobTitle' => $jobTitle]) }}"
+        href="{{ route('admin.attendances.report', $reportParams) }}"
+        target="_blank"
         class="w-full justify-center gap-2 md:w-auto">
         <x-heroicon-o-printer class="h-4 w-4" />
-        Cetak Laporan
+        {{ $selectedUser ? 'Cetak Laporan Pengguna' : 'Cetak Laporan' }}
       </x-secondary-button>
     </div>
 
-    <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div>
         <x-label for="month_filter" value="Per Bulan" />
         <x-input type="month" name="month_filter" id="month_filter" wire:model.live="month"
@@ -36,6 +55,14 @@
         <x-label for="day_filter" value="Per Hari" />
         <x-input type="date" name="day_filter" id="day_filter" wire:model.live="date"
           class="mt-2 block w-full rounded-xl" />
+      </div>
+      <div>
+        <x-label for="userId" value="Nama Pengguna" />
+        <x-employee-combobox
+          :users="$users"
+          :selected-id="$userId"
+          :selected-label="$selectedUser?->name ?? ''"
+        />
       </div>
       <div>
         <x-label for="division" value="Divisi" />
@@ -59,24 +86,221 @@
           @endforeach
         </x-select>
       </div>
-      <div>
+      <div class="sm:col-span-2">
         <x-label for="seacrh" value="Pencarian" />
         <div class="mt-2 flex items-center gap-2">
-          <x-input type="text" class="w-full rounded-xl" name="search" id="seacrh" wire:model="search"
-            placeholder="{{ __('Search') }}" />
-          <x-button type="button" wire:click="$refresh" wire:loading.attr="disabled" class="shrink-0">
-            {{ __('Search') }}
-          </x-button>
-          @if ($search)
-            <x-secondary-button type="button" wire:click="$set('search', '')" wire:loading.attr="disabled"
+          <x-input type="text" class="w-full rounded-xl" name="search" id="seacrh"
+            wire:model.live.debounce.300ms="search"
+            placeholder="Ketik nama atau NIP/NIM secara realtime..." />
+          @if ($hasActiveFilters)
+            <x-secondary-button type="button" wire:click="resetFilters" wire:loading.attr="disabled"
               class="shrink-0">
-              {{ __('Reset') }}
+              Reset Filter
             </x-secondary-button>
           @endif
         </div>
       </div>
     </div>
+
+    @if ($selectedUser)
+      <div class="mt-4 flex flex-col gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-800 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-200 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span class="font-bold">Mode Rekap Pengguna:</span>
+          <span>{{ $selectedUser->name }}</span>
+          @if ($selectedUser->nip)
+            <span class="text-indigo-600 dark:text-indigo-300">({{ $selectedUser->nip }})</span>
+          @endif
+          @if ($selectedUser->division || $selectedUser->jobTitle)
+            <span class="text-indigo-600 dark:text-indigo-300">
+              — {{ $selectedUser->division?->name ?? '-' }} / {{ $selectedUser->jobTitle?->name ?? '-' }}
+            </span>
+          @endif
+        </div>
+        <button type="button" wire:click="$set('userId', null)"
+          class="self-start font-semibold underline hover:no-underline sm:self-auto">
+          Tampilkan Semua Pengguna
+        </button>
+      </div>
+    @endif
   </div>
+
+  {{-- Kalender & Ringkasan Pegawai (tampil saat filter Nama Pegawai aktif) --}}
+  @if ($selectedUser && $calendarData)
+    @php
+      $calStart = $calendarData['start'];
+      $calEnd = $calendarData['end'];
+      $calDates = $calendarData['dates'];
+      $calAttendances = $calendarData['attendances'];
+      $calPresent = 0;
+      $calLate = 0;
+      $calExcused = 0;
+      $calSick = 0;
+      $calIncomplete = 0;
+      $calAbsent = 0;
+      $calHoliday = 0;
+    @endphp
+    <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+      {{-- Calendar Card --}}
+      <div class="rounded-3xl bg-white p-5 shadow-sm dark:bg-gray-800 lg:col-span-7">
+        <div class="mb-3 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-gray-900 dark:text-white">
+              Kalender Absensi — {{ $calendarData['monthLabel'] }}
+            </h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Klik tanggal berwarna untuk lihat detail absensi</p>
+          </div>
+        </div>
+        <div class="grid w-full grid-cols-7 text-center">
+          @foreach (['S', 'S', 'R', 'K', 'J', 'S', 'M'] as $day)
+            <div
+              class="flex h-9 items-center justify-center text-xs font-bold {{ $day === 'M' ? 'text-red-400' : '' }} {{ $day === 'J' ? 'text-green-500 dark:text-green-400' : '' }} {{ $day === 'S' || $day === 'M' || $day === 'K' || $day === 'R' ? 'text-gray-400' : 'text-gray-500 dark:text-gray-400' }}">
+              {{ $day }}
+            </div>
+          @endforeach
+          @if ($calStart->dayOfWeekIso !== 1)
+            @foreach (range(1, $calStart->dayOfWeekIso - 1) as $i)
+              <div class="aspect-square p-1">
+                <div class="h-full w-full rounded-xl bg-gray-50 dark:bg-gray-900/40"></div>
+              </div>
+            @endforeach
+          @endif
+          @foreach ($calDates as $cDate)
+            @php
+              $isHoliday = \App\Helpers::isHoliday($cDate);
+              $cAtt = $calAttendances->firstWhere(fn($v, $k) => $v['date'] === $cDate->format('Y-m-d'));
+              $cStatus = ($cAtt ?? [
+                  'status' => $isHoliday ? 'holiday' : (!$cDate->isPast() ? '-' : 'absent'),
+              ])['status'];
+
+              switch ($cStatus) {
+                  case 'present':
+                      $cShort = 'H';
+                      $cBg = 'bg-green-500 text-white dark:bg-green-600';
+                      $calPresent++;
+                      break;
+                  case 'late':
+                      $cShort = 'T';
+                      $cBg = 'bg-amber-400 text-white dark:bg-amber-500';
+                      $calLate++;
+                      break;
+                  case 'excused':
+                      $cShort = 'I';
+                      $cBg = 'bg-blue-400 text-white dark:bg-blue-600';
+                      $calExcused++;
+                      break;
+                  case 'sick':
+                      $cShort = 'S';
+                      $cBg = 'bg-purple-400 text-white dark:bg-purple-600';
+                      $calSick++;
+                      break;
+                  case 'incomplete':
+                      $cShort = 'TT';
+                      $cBg = 'bg-orange-400 text-white dark:bg-orange-600';
+                      $calIncomplete++;
+                      break;
+                  case 'absent':
+                      $cShort = 'A';
+                      $cBg = 'bg-red-500 text-white dark:bg-red-600';
+                      $calAbsent++;
+                      break;
+                  case 'holiday':
+                      $cShort = 'L';
+                      $cBg = 'bg-rose-100 text-rose-500 dark:bg-rose-900/30 dark:text-rose-300';
+                      $calHoliday++;
+                      break;
+                  default:
+                      $cShort = '-';
+                      $cBg = 'bg-gray-100 text-gray-400 dark:bg-gray-700 dark:text-gray-500';
+                      break;
+              }
+            @endphp
+            @if ($cAtt && ($cAtt['attachment'] || $cAtt['note'] || $cAtt['coordinates']))
+              <button type="button" class="aspect-square p-1" wire:click="show({{ $cAtt['id'] }})"
+                onclick="setLocation({{ $cAtt['lat'] ?? 0 }}, {{ $cAtt['lng'] ?? 0 }})">
+                <div
+                  class="flex h-full w-full flex-col items-center justify-center rounded-xl text-xs font-bold transition hover:scale-105 {{ $cBg }}">
+                  <span>{{ $cDate->format('d') }}</span>
+                  <span class="text-[10px] font-semibold opacity-90">{{ $cShort }}</span>
+                </div>
+              </button>
+            @else
+              <div class="aspect-square p-1">
+                <div
+                  class="flex h-full w-full flex-col items-center justify-center rounded-xl text-xs font-bold {{ $cBg }}">
+                  <span>{{ $cDate->format('d') }}</span>
+                  <span class="text-[10px] font-semibold opacity-90">{{ $cShort }}</span>
+                </div>
+              </div>
+            @endif
+          @endforeach
+          @if ($calEnd->dayOfWeekIso !== 7)
+            @foreach (range(1, 7 - $calEnd->dayOfWeekIso) as $i)
+              <div class="aspect-square p-1">
+                <div class="h-full w-full rounded-xl bg-gray-50 dark:bg-gray-900/40"></div>
+              </div>
+            @endforeach
+          @endif
+        </div>
+      </div>
+
+      {{-- Ringkasan Bulan Ini --}}
+      <div class="rounded-3xl bg-white p-5 shadow-sm dark:bg-gray-800 lg:col-span-5">
+        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Ringkasan Bulan Ini</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400">{{ $selectedUser->name }}</p>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <div class="flex items-center justify-between rounded-2xl bg-green-50 px-4 py-3 dark:bg-green-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-green-500"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Hadir</span>
+            </div>
+            <span class="text-lg font-bold text-green-600 dark:text-green-400">{{ $calPresent + $calLate }}</span>
+          </div>
+          <div class="flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 dark:bg-amber-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-amber-400"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Terlambat</span>
+            </div>
+            <span class="text-lg font-bold text-amber-500 dark:text-amber-400">{{ $calLate }}</span>
+          </div>
+          <div class="flex items-center justify-between rounded-2xl bg-blue-50 px-4 py-3 dark:bg-blue-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-blue-400"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Izin</span>
+            </div>
+            <span class="text-lg font-bold text-blue-500 dark:text-blue-400">{{ $calExcused }}</span>
+          </div>
+          <div class="flex items-center justify-between rounded-2xl bg-purple-50 px-4 py-3 dark:bg-purple-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-purple-400"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Sakit</span>
+            </div>
+            <span class="text-lg font-bold text-purple-500 dark:text-purple-400">{{ $calSick }}</span>
+          </div>
+          <div class="flex items-center justify-between rounded-2xl bg-orange-50 px-4 py-3 dark:bg-orange-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-orange-400"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Tidak Lengkap</span>
+            </div>
+            <span class="text-lg font-bold text-orange-500 dark:text-orange-400">{{ $calIncomplete }}</span>
+          </div>
+          <div class="flex items-center justify-between rounded-2xl bg-red-50 px-4 py-3 dark:bg-red-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-red-500"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Absen</span>
+            </div>
+            <span class="text-lg font-bold text-red-500 dark:text-red-400">{{ $calAbsent }}</span>
+          </div>
+          <div class="col-span-2 flex items-center justify-between rounded-2xl bg-rose-50 px-4 py-3 dark:bg-rose-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-rose-400"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Libur</span>
+            </div>
+            <span class="text-lg font-bold text-rose-500 dark:text-rose-400">{{ $calHoliday }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  @endif
 
   {{-- Tabel --}}
   <div class="mt-5 overflow-hidden rounded-3xl bg-white shadow-sm dark:bg-gray-800">

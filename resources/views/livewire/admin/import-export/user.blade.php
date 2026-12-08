@@ -99,7 +99,7 @@
                 No
               </th>
               <th scope="col" class="{{ $thClass }}">
-                NIP
+                NIP/NIM
               </th>
               <th scope="col" class="{{ $thClass }}">
                 Name

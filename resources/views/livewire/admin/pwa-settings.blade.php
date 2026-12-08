@@ -25,7 +25,7 @@
         <div>
           <x-label for="name">Nama Aplikasi</x-label>
           <x-input id="name" class="mt-1 block w-full rounded-xl" type="text" wire:model="name"
-            placeholder="Absensi Karyawan" />
+            placeholder="Sistem Absensi" />
           @error('name')
             <x-input-error for="name" class="mt-2" />
           @enderror
@@ -42,7 +42,7 @@
           <x-label for="description">Deskripsi</x-label>
           <textarea id="description" rows="2"
             class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-            wire:model="description" placeholder="Aplikasi absensi karyawan berbasis GPS & Barcode"></textarea>
+            wire:model="description" placeholder="Aplikasi absensi pengguna berbasis GPS & Barcode"></textarea>
           @error('description')
             <x-input-error for="description" class="mt-2" />
           @enderror

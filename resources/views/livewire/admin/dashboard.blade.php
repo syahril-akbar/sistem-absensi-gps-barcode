@@ -26,7 +26,7 @@
       <div>
         <h3 class="text-sm font-bold text-rose-700 dark:text-rose-200">Hari ini libur</h3>
         <p class="mt-0.5 text-sm font-semibold text-rose-600 dark:text-rose-300">{{ $todayHolidayName }}</p>
-        <p class="mt-1 text-xs text-rose-500 dark:text-rose-400">Absensi otomatis nonaktif hari ini. Status seluruh karyawan ditandai libur.</p>
+        <p class="mt-1 text-xs text-rose-500 dark:text-rose-400">Absensi otomatis nonaktif hari ini. Status seluruh pengguna ditandai libur.</p>
       </div>
     </div>
   @endif
@@ -145,7 +145,7 @@
               {{ __('Name') }}
             </th>
             <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300">
-              {{ __('NIP') }}
+              NIP/NIM
             </th>
             <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300">
               {{ __('Division') }}

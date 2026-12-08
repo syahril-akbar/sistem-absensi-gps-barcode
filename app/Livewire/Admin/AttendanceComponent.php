@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Livewire\Traits\AttendanceDetailTrait;
 use App\Models\Attendance;
 use App\Models\Barcode;
+use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -21,7 +22,7 @@ class AttendanceComponent extends Component
     use InteractsWithBanner, WithPagination;
 
     // filter
-    public ?string $month;
+    public ?string $month = null;
 
     public ?string $week = null;
 
@@ -31,19 +32,32 @@ class AttendanceComponent extends Component
 
     public ?string $jobTitle = null;
 
+    public ?string $userId = null;
+
     public ?string $search = null;
 
     public bool $editingAttendance = false;
+
     public ?int $editingAttendanceId = null;
+
     public ?string $attendanceTimeIn = null;
+
     public ?string $attendanceTimeOut = null;
+
     public ?string $attendanceStatus = null;
+
     public ?string $attendanceNote = null;
+
     public ?string $attendanceUserId = null;
+
     public ?string $attendanceDate = null;
+
     public ?int $attendanceShiftId = null;
+
     public ?int $attendanceBarcodeId = null;
+
     public ?string $attendanceLatitude = null;
+
     public ?string $attendanceLongitude = null;
 
     public function mount()
@@ -164,10 +178,33 @@ class AttendanceComponent extends Component
         $this->banner(__('Updated successfully.'));
     }
 
-    public function updating($key): void
+    public function resetFilters(): void
+    {
+        $this->userId = null;
+        $this->division = null;
+        $this->jobTitle = null;
+        $this->search = null;
+        $this->month = null;
+        $this->week = null;
+        $this->date = date('Y-m-d');
+        $this->resetPage();
+    }
+
+    public function updating($key, $value = null): void
     {
         if ($key === 'search' || $key === 'division' || $key === 'jobTitle') {
             $this->resetPage();
+        }
+        if ($key === 'userId') {
+            $this->resetPage();
+            if ($value && ! $this->month) {
+                $baseDate = $this->date ?? $this->week;
+                $this->month = $baseDate
+                    ? Carbon::parse($baseDate)->format('Y-m')
+                    : date('Y-m');
+                $this->date = null;
+                $this->week = null;
+            }
         }
         if ($key === 'month') {
             $this->resetPage();
@@ -214,9 +251,12 @@ class AttendanceComponent extends Component
         }
 
         $employees = User::where('group', 'user')
+            ->when($this->userId, fn (Builder $q) => $q->where('id', $this->userId))
             ->when($this->search, function (Builder $q) {
-                return $q->where('name', 'like', '%'.$this->search.'%')
-                    ->orWhere('nip', 'like', '%'.$this->search.'%');
+                return $q->where(function (Builder $sub) {
+                    $sub->where('name', 'like', '%'.$this->search.'%')
+                        ->orWhere('nip', 'like', '%'.$this->search.'%');
+                });
             })
             ->when($this->division, fn (Builder $q) => $q->where('division_id', $this->division))
             ->when($this->jobTitle, fn (Builder $q) => $q->where('job_title_id', $this->jobTitle))
@@ -310,9 +350,60 @@ class AttendanceComponent extends Component
                 return $user;
             });
 
-        $users = User::where('group', 'user')->orderBy('name')->get(['id', 'name']);
-        $shifts = \App\Models\Shift::orderBy('name')->get(['id', 'name']);
-        $barcodes = \App\Models\Barcode::orderBy('name')->get(['id', 'name']);
+        $users = User::where('group', 'user')
+            ->when($this->division, fn (Builder $q) => $q->where('division_id', $this->division))
+            ->when($this->jobTitle, fn (Builder $q) => $q->where('job_title_id', $this->jobTitle))
+            ->orderBy('name')
+            ->get(['id', 'name', 'nip']);
+        $shifts = Shift::orderBy('name')->get(['id', 'name']);
+        $barcodes = Barcode::orderBy('name')->get(['id', 'name']);
+
+        $selectedUser = null;
+        $calendarData = null;
+        if ($this->userId) {
+            $selectedUser = User::with(['division', 'jobTitle'])
+                ->where('group', 'user')
+                ->find($this->userId);
+
+            if ($selectedUser) {
+                $calBase = $this->month ?? $this->week ?? $this->date ?? date('Y-m-d');
+                $calCarbon = Carbon::parse($calBase);
+                $calStart = $calCarbon->copy()->startOfMonth();
+                $calEnd = $calCarbon->copy()->endOfMonth();
+                $calDates = $calStart->range($calEnd)->toArray();
+                $calMonth = $calCarbon->format('Y-m');
+
+                $calAttendances = new Collection(Cache::remember(
+                    "attendance-$selectedUser->id-{$calCarbon->month}-{$calCarbon->year}",
+                    now()->addSeconds(5),
+                    function () use ($selectedUser, $calMonth) {
+                        $items = Attendance::filter(
+                            month: $calMonth,
+                            userId: $selectedUser->id,
+                        )->get(['id', 'status', 'date', 'latitude', 'longitude', 'attachment', 'note']);
+
+                        return $items->map(function (Attendance $v) {
+                            $v->setAttribute('coordinates', $v->lat_lng);
+                            $v->setAttribute('lat', $v->latitude);
+                            $v->setAttribute('lng', $v->longitude);
+                            if ($v->attachment) {
+                                $v->setAttribute('attachment', $v->attachment_url);
+                            }
+
+                            return $v->getAttributes();
+                        })->toArray();
+                    }
+                ) ?? []);
+
+                $calendarData = [
+                    'monthLabel' => $calCarbon->locale('id')->isoFormat('MMMM Y'),
+                    'start' => $calStart,
+                    'end' => $calEnd,
+                    'dates' => $calDates,
+                    'attendances' => $calAttendances,
+                ];
+            }
+        }
 
         $data = [
             'employees' => $employees,
@@ -320,6 +411,8 @@ class AttendanceComponent extends Component
             'users' => $users,
             'shifts' => $shifts,
             'barcodes' => $barcodes,
+            'selectedUser' => $selectedUser,
+            'calendarData' => $calendarData,
         ];
         session(['attendance_employees_fallback' => $data]);
 

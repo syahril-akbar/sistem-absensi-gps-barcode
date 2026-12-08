@@ -37,33 +37,53 @@
 <body class="font-sans antialiased">
   <x-banner />
 
-  <div class="min-h-screen bg-gray-100 pb-20 dark:bg-gray-900 sm:bg-gray-200 sm:pb-0" x-data>
-    @livewire('navigation-menu')
+  @if (Auth::user()->isAdmin)
+    <div class="flex min-h-dvh flex-col bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-gray-100 lg:flex-row lg:gap-4 lg:p-4" x-data>
+      @livewire('navigation-menu')
 
-    <x-admin-sidebar />
+      <x-admin-sidebar />
 
-    <!-- Page Heading -->
-    @if (isset($header))
-      <header class="bg-white shadow dark:bg-gray-800">
-        <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          {{ $header }}
-        </div>
-      </header>
-    @endif
+      <div class="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">
+        <!-- Page Heading -->
+        @if (isset($header))
+          <header class="mb-4 rounded-xl border border-gray-200 bg-white shadow-2xs dark:border-gray-700 dark:bg-gray-800">
+            <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+              {{ $header }}
+            </div>
+          </header>
+        @endif
 
-    <!-- Page Content -->
-    <main
-      @if (Auth::user()->isAdmin)
-        :class="$store.sidebar.collapsed ? 'lg:pl-20' : 'lg:pl-64'"
+        <!-- Page Content -->
+        <main class="min-w-0 flex-1">
+          {{ $slot }}
+        </main>
+
+        <x-sigsegv-core-dumped />
+      </div>
+    </div>
+  @else
+    <div class="flex min-h-dvh flex-col bg-gray-100 pb-24 text-gray-900 dark:bg-gray-900 dark:text-gray-100 sm:pb-0" x-data>
+      @livewire('navigation-menu')
+
+      <!-- Page Heading -->
+      @if (isset($header))
+        <header class="border-b border-gray-200 bg-white shadow-2xs dark:border-gray-700 dark:bg-gray-800">
+          <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+            {{ $header }}
+          </div>
+        </header>
       @endif
-      class="transition-[padding] duration-300 ease-in-out">
-      {{ $slot }}
-    </main>
-  </div>
+
+      <!-- Page Content -->
+      <main class="min-w-0 flex-1">
+        {{ $slot }}
+      </main>
+
+      <x-sigsegv-core-dumped />
+    </div>
+  @endif
 
   <x-bottom-navigation />
-
-  <x-sigsegv-core-dumped />
 
   @auth
     @if (Auth::user()->is_user && !request()->routeIs('profile.show'))

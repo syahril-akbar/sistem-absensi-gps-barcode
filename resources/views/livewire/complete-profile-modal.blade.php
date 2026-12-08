@@ -163,7 +163,7 @@
                 </div>
 
                 <div>
-                  <x-label for="modal_nip" value="NIP (Opsional)" class="text-xs font-semibold text-gray-700 dark:text-gray-300" />
+                  <x-label for="modal_nip" value="NIP/NIM (Opsional)" class="text-xs font-semibold text-gray-700 dark:text-gray-300" />
                   <x-input id="modal_nip" type="text" class="mt-1.5 block w-full rounded-xl py-2.5 text-sm" wire:model="nip"
                     placeholder="Kosongkan jika bukan PNS/PPPK" />
                   @error('nip') <x-input-error for="nip" class="mt-1" /> @enderror

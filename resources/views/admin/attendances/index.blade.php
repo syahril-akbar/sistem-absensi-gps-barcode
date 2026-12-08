@@ -6,7 +6,7 @@
       </div>
       <div>
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Absensi</h1>
-        <p class="text-sm text-gray-500 dark:text-gray-400">Rekap kehadiran karyawan per hari, minggu, atau bulan</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Rekap kehadiran pengguna per hari, minggu, atau bulan</p>
       </div>
     </div>
 

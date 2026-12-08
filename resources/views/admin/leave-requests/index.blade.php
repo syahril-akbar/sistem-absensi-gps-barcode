@@ -6,7 +6,7 @@
       </div>
       <div>
         <h1 class="whitespace-nowrap text-2xl font-bold text-gray-900 dark:text-white">Pengajuan Izin</h1>
-        <p class="text-sm text-gray-500 dark:text-gray-400">Kelola pengajuan izin dan sakit karyawan</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Kelola pengajuan izin dan sakit pengguna</p>
       </div>
     </div>
 

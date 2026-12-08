@@ -7,6 +7,7 @@
       filled($date) ||
       filled($division) ||
       filled($jobTitle) ||
+      filled($userId) ||
       filled($search);
 
   $reportParams = array_filter([
@@ -17,6 +18,7 @@
       'date' => $date,
       'division' => $division,
       'jobTitle' => $jobTitle,
+      'user_id' => $userId,
       'search' => $search,
   ], fn ($v) => $v !== null && $v !== '');
 @endphp
@@ -38,7 +40,7 @@
         target="_blank"
         class="w-full justify-center gap-2 md:w-auto">
         <x-heroicon-o-printer class="h-4 w-4" />
-        Cetak Laporan
+        {{ $selectedUser ? 'Cetak Laporan Pengguna' : 'Cetak Laporan' }}
       </x-secondary-button>
     </div>
 
@@ -101,23 +103,50 @@
       </div>
 
       <div>
+        <x-label for="userId" value="Nama Pengguna" />
+        <x-employee-combobox
+          :users="$users"
+          :selected-id="$userId"
+          :selected-label="$selectedUser?->name ?? ''"
+        />
+      </div>
+
+      <div>
         <x-label for="search" value="Pencarian" />
         <div class="mt-2 flex items-center gap-2">
           <x-input type="text" class="w-full rounded-xl" name="search" id="search"
             wire:model.live.debounce.300ms="search"
-            placeholder="Nama, NIP, atau keterangan..." />
-          <x-button type="button" wire:click="$refresh" wire:loading.attr="disabled" class="shrink-0">
-            {{ __('Search') }}
-          </x-button>
-          @if ($search)
-            <x-secondary-button type="button" wire:click="$set('search', '')" wire:loading.attr="disabled"
+            placeholder="Ketik nama, NIP/NIM, atau keterangan..." />
+          @if ($hasActiveFilters)
+            <x-secondary-button type="button" wire:click="resetFilters" wire:loading.attr="disabled"
               class="shrink-0">
-              {{ __('Reset') }}
+              Reset Filter
             </x-secondary-button>
           @endif
         </div>
       </div>
     </div>
+
+    @if ($selectedUser)
+      <div class="mt-4 flex flex-col gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-800 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-200 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span class="font-bold">Mode Rekap Pengguna:</span>
+          <span>{{ $selectedUser->name }}</span>
+          @if ($selectedUser->nip)
+            <span class="text-indigo-600 dark:text-indigo-300">({{ $selectedUser->nip }})</span>
+          @endif
+          @if ($selectedUser->division || $selectedUser->jobTitle)
+            <span class="text-indigo-600 dark:text-indigo-300">
+              — {{ $selectedUser->division?->name ?? '-' }} / {{ $selectedUser->jobTitle?->name ?? '-' }}
+            </span>
+          @endif
+        </div>
+        <button type="button" wire:click="$set('userId', null)"
+          class="self-start font-semibold underline hover:no-underline sm:self-auto">
+          Tampilkan Semua Pengguna
+        </button>
+      </div>
+    @endif
 
     @if ($month || $week || $date)
       <div class="mt-3 flex items-center justify-between rounded-xl bg-indigo-50 px-3 py-2 text-xs text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
@@ -139,6 +168,144 @@
       </div>
     @endif
   </div>
+
+  {{-- Kalender & Ringkasan Pengajuan Izin Pegawai --}}
+  @if ($selectedUser && $calendarData)
+    @php
+      $calStart = $calendarData['start'];
+      $calEnd = $calendarData['end'];
+      $calDates = $calendarData['dates'];
+      $leaveDayMap = $calendarData['leaveDayMap'];
+      $calSummary = $calendarData['summary'];
+    @endphp
+    <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+      {{-- Calendar Card --}}
+      <div class="rounded-3xl bg-white p-5 shadow-sm dark:bg-gray-800 lg:col-span-7">
+        <div class="mb-3 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-gray-900 dark:text-white">
+              Kalender Pengajuan Izin — {{ $calendarData['monthLabel'] }}
+            </h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Klik tanggal bertanda izin/sakit untuk lihat detail</p>
+          </div>
+        </div>
+        <div class="grid w-full grid-cols-7 text-center">
+          @foreach (['S', 'S', 'R', 'K', 'J', 'S', 'M'] as $day)
+            <div
+              class="flex h-9 items-center justify-center text-xs font-bold {{ $day === 'M' ? 'text-red-400' : '' }} {{ $day === 'J' ? 'text-green-500 dark:text-green-400' : '' }} {{ $day === 'S' || $day === 'M' || $day === 'K' || $day === 'R' ? 'text-gray-400' : 'text-gray-500 dark:text-gray-400' }}">
+              {{ $day }}
+            </div>
+          @endforeach
+          @if ($calStart->dayOfWeekIso !== 1)
+            @foreach (range(1, $calStart->dayOfWeekIso - 1) as $i)
+              <div class="aspect-square p-1">
+                <div class="h-full w-full rounded-xl bg-gray-50 dark:bg-gray-900/40"></div>
+              </div>
+            @endforeach
+          @endif
+          @foreach ($calDates as $cDate)
+            @php
+              $dateKey = $cDate->format('Y-m-d');
+              $isHoliday = \App\Helpers::isHoliday($cDate);
+              $dayLeave = $leaveDayMap[$dateKey] ?? null;
+
+              if ($dayLeave) {
+                  $cShort = $dayLeave['type'] === 'sick' ? 'S' : 'I';
+                  if ($dayLeave['status'] === 'rejected') {
+                      $cBg = 'bg-red-100 text-red-700 ring-1 ring-red-300 dark:bg-red-900/40 dark:text-red-300 dark:ring-red-700';
+                  } elseif ($dayLeave['status'] === 'pending') {
+                      $cBg = 'bg-amber-400 text-white ring-2 ring-amber-200 dark:bg-amber-500 dark:ring-amber-700';
+                  } elseif ($dayLeave['type'] === 'sick') {
+                      $cBg = 'bg-purple-500 text-white dark:bg-purple-600';
+                  } else {
+                      $cBg = 'bg-blue-500 text-white dark:bg-blue-600';
+                  }
+              } elseif ($isHoliday) {
+                  $cShort = 'L';
+                  $cBg = 'bg-rose-100 text-rose-500 dark:bg-rose-900/30 dark:text-rose-300';
+              } else {
+                  $cShort = '-';
+                  $cBg = 'bg-gray-100 text-gray-400 dark:bg-gray-700 dark:text-gray-500';
+              }
+            @endphp
+            @if ($dayLeave)
+              <button type="button" class="aspect-square p-1" wire:click="viewDetail({{ $dayLeave['id'] }})">
+                <div
+                  class="flex h-full w-full flex-col items-center justify-center rounded-xl text-xs font-bold transition hover:scale-105 {{ $cBg }}">
+                  <span>{{ $cDate->format('d') }}</span>
+                  <span class="text-[10px] font-semibold opacity-90">{{ $cShort }}</span>
+                </div>
+              </button>
+            @else
+              <div class="aspect-square p-1">
+                <div
+                  class="flex h-full w-full flex-col items-center justify-center rounded-xl text-xs font-bold {{ $cBg }}">
+                  <span>{{ $cDate->format('d') }}</span>
+                  <span class="text-[10px] font-semibold opacity-90">{{ $cShort }}</span>
+                </div>
+              </div>
+            @endif
+          @endforeach
+          @if ($calEnd->dayOfWeekIso !== 7)
+            @foreach (range(1, 7 - $calEnd->dayOfWeekIso) as $i)
+              <div class="aspect-square p-1">
+                <div class="h-full w-full rounded-xl bg-gray-50 dark:bg-gray-900/40"></div>
+              </div>
+            @endforeach
+          @endif
+        </div>
+      </div>
+
+      {{-- Ringkasan Izin Pegawai --}}
+      <div class="rounded-3xl bg-white p-5 shadow-sm dark:bg-gray-800 lg:col-span-5">
+        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Ringkasan Pengajuan Izin</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400">{{ $selectedUser->name }}</p>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <div class="col-span-2 flex items-center justify-between rounded-2xl bg-indigo-50 px-4 py-3 dark:bg-indigo-900/30">
+            <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Total Pengajuan</span>
+            <span class="text-base font-bold text-indigo-600 dark:text-indigo-400">
+              {{ $calSummary['total'] }} pengajuan ({{ $calSummary['total_days'] }} hari)
+            </span>
+          </div>
+          <div class="flex items-center justify-between rounded-2xl bg-blue-50 px-4 py-3 dark:bg-blue-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-blue-500"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Izin</span>
+            </div>
+            <span class="text-lg font-bold text-blue-600 dark:text-blue-400">{{ $calSummary['excused'] }}</span>
+          </div>
+          <div class="flex items-center justify-between rounded-2xl bg-purple-50 px-4 py-3 dark:bg-purple-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-purple-500"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Sakit</span>
+            </div>
+            <span class="text-lg font-bold text-purple-600 dark:text-purple-400">{{ $calSummary['sick'] }}</span>
+          </div>
+          <div class="flex items-center justify-between rounded-2xl bg-green-50 px-4 py-3 dark:bg-green-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-green-500"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Disetujui</span>
+            </div>
+            <span class="text-lg font-bold text-green-600 dark:text-green-400">{{ $calSummary['approved'] }}</span>
+          </div>
+          <div class="flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 dark:bg-amber-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-amber-400"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Menunggu</span>
+            </div>
+            <span class="text-lg font-bold text-amber-500 dark:text-amber-400">{{ $calSummary['pending'] }}</span>
+          </div>
+          <div class="col-span-2 flex items-center justify-between rounded-2xl bg-red-50 px-4 py-3 dark:bg-red-900/30">
+            <div class="flex items-center gap-2">
+              <span class="flex h-3 w-3 rounded-full bg-red-500"></span>
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Ditolak</span>
+            </div>
+            <span class="text-lg font-bold text-red-500 dark:text-red-400">{{ $calSummary['rejected'] }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  @endif
 
   {{-- Tabel --}}
   <div class="mt-5 overflow-hidden rounded-3xl bg-white shadow-sm dark:bg-gray-800">
@@ -481,8 +648,10 @@
     x-transition.opacity
     @keydown.escape.window="previewImage = null"
     @click.self="previewImage = null"
-    class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-    <div class="relative flex max-h-[90vh] max-w-[92vw] flex-col items-center">
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+    style="z-index: 9999;">
+    <div class="relative flex w-full max-w-lg flex-col items-center rounded-2xl bg-gray-900/95 p-3 shadow-2xl"
+      style="max-width: 520px;">
       <div class="mb-2 flex w-full items-center justify-end gap-2">
         <a :href="previewImage" target="_blank"
           class="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/25">
@@ -497,7 +666,8 @@
         </button>
       </div>
       <img :src="previewImage" alt="Preview Lampiran"
-        class="max-h-[82vh] max-w-[90vw] rounded-xl bg-white/5 object-contain shadow-2xl">
+        class="w-auto max-w-full rounded-xl object-contain"
+        style="max-height: 65vh; max-width: 100%;">
     </div>
   </div>
 </div>

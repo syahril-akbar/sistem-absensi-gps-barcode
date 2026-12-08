@@ -290,6 +290,91 @@
       text-align: center;
       font-size: 9.5px;
     }
+
+    /* Mode Individual Pegawai */
+    .emp-info-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      border: 1px solid #cbd5e1;
+      background-color: #f8fafc;
+    }
+
+    .emp-info-table td {
+      padding: 4px 8px;
+      font-size: 9px;
+      border: none;
+      vertical-align: top;
+    }
+
+    .cal-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+    }
+
+    .cal-table th {
+      background-color: #eef2ff;
+      color: #1e293b;
+      font-size: 8.5px;
+      font-weight: bold;
+      text-align: center;
+      padding: 4px 2px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .cal-table td {
+      width: 14.28%;
+      height: 30px;
+      text-align: center;
+      vertical-align: middle;
+      border: 1px solid #cbd5e1;
+      padding: 2px;
+      font-size: 8.5px;
+    }
+
+    .cal-day-num {
+      font-weight: bold;
+      font-size: 9.5px;
+      display: block;
+    }
+
+    .cal-day-code {
+      font-size: 7.5px;
+      font-weight: bold;
+      display: block;
+      margin-top: 1px;
+    }
+
+    .cal-cell-H { background-color: #dcfce7; color: #166534; }
+    .cal-cell-T { background-color: #fef3c7; color: #92400e; }
+    .cal-cell-I { background-color: #dbeafe; color: #1e40af; }
+    .cal-cell-S { background-color: #f3e8ff; color: #6b21a8; }
+    .cal-cell-TT { background-color: #ffedd5; color: #9a3412; }
+    .cal-cell-A { background-color: #fee2e2; color: #991b1b; }
+    .cal-cell-L { background-color: #ffe4e6; color: #be123c; }
+    .cal-cell-blank { background-color: #f8fafc; color: #94a3b8; }
+    .cal-cell-empty { background-color: #f1f5f9; }
+
+    .rekap-summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+    }
+
+    .rekap-summary-table td {
+      border: 1px solid #cbd5e1;
+      padding: 5px 6px;
+      text-align: center;
+      font-size: 8.5px;
+    }
+
+    .rekap-summary-val {
+      font-size: 12px;
+      font-weight: bold;
+      display: block;
+      margin-top: 2px;
+    }
   </style>
 </head>
 
@@ -338,6 +423,9 @@
         @if ($jobTitle)
           <div><strong>Jabatan:</strong> {{ App\Models\JobTitle::find($jobTitle)?->name ?? '-' }}</div>
         @endif
+        @if (!empty($search))
+          <div><strong>Pencarian:</strong> "{{ $search }}"</div>
+        @endif
       </td>
       <td style="width: 40%; text-align: right; vertical-align: bottom;">
         <em>Dicetak pada: {{ now()->locale('id')->isoFormat('D MMMM Y, HH:mm') }} WITA</em>
@@ -345,14 +433,215 @@
     </tr>
   </table>
 
+  @if (!empty($selectedUser) && !empty($calendarData))
+    @php
+      $calStart = $calendarData['start'];
+      $calEnd = $calendarData['end'];
+      $calDates = $calendarData['dates'];
+      $calAttendances = $calendarData['attendances'];
+      $empData = $employees->first();
+      $empAttendances = $empData ? $empData->attendances : collect();
+
+      $calPresent = 0;
+      $calLate = 0;
+      $calExcused = 0;
+      $calSick = 0;
+      $calIncomplete = 0;
+      $calAbsent = 0;
+      $calHoliday = 0;
+
+      // Bangun sel kalender mingguan (Senin-Minggu)
+      $calCells = [];
+      if ($calStart->dayOfWeekIso !== 1) {
+          foreach (range(1, $calStart->dayOfWeekIso - 1) as $emptyIdx) {
+              $calCells[] = null;
+          }
+      }
+      foreach ($calDates as $cDate) {
+          $isHol = \App\Helpers::isHoliday($cDate);
+          $cAtt = $calAttendances->firstWhere('date', $cDate->format('Y-m-d'));
+          $cStatus = ($cAtt ?? [
+              'status' => $isHol ? 'holiday' : (!$cDate->isPast() ? '-' : 'absent'),
+          ])['status'];
+
+          switch ($cStatus) {
+              case 'present':
+                  $cCode = 'H';
+                  $cClass = 'cal-cell-H';
+                  $calPresent++;
+                  break;
+              case 'late':
+                  $cCode = 'T';
+                  $cClass = 'cal-cell-T';
+                  $calLate++;
+                  break;
+              case 'excused':
+                  $cCode = 'I';
+                  $cClass = 'cal-cell-I';
+                  $calExcused++;
+                  break;
+              case 'sick':
+                  $cCode = 'S';
+                  $cClass = 'cal-cell-S';
+                  $calSick++;
+                  break;
+              case 'incomplete':
+                  $cCode = 'TT';
+                  $cClass = 'cal-cell-TT';
+                  $calIncomplete++;
+                  break;
+              case 'absent':
+                  $cCode = 'A';
+                  $cClass = 'cal-cell-A';
+                  $calAbsent++;
+                  break;
+              case 'holiday':
+                  $cCode = 'L';
+                  $cClass = 'cal-cell-L';
+                  $calHoliday++;
+                  break;
+              default:
+                  $cCode = '-';
+                  $cClass = 'cal-cell-blank';
+                  break;
+          }
+          $calCells[] = [
+              'date' => $cDate,
+              'code' => $cCode,
+              'class' => $cClass,
+          ];
+      }
+      if ($calEnd->dayOfWeekIso !== 7) {
+          foreach (range(1, 7 - $calEnd->dayOfWeekIso) as $emptyIdx) {
+              $calCells[] = null;
+          }
+      }
+      $calWeeks = array_chunk($calCells, 7);
+    @endphp
+
+    <!-- Identitas Pegawai -->
+    <table class="emp-info-table">
+      <tr>
+        <td style="width: 15%;"><strong>Nama Pengguna</strong></td>
+        <td style="width: 35%;">: {{ $selectedUser->name }}</td>
+        <td style="width: 15%;"><strong>Divisi</strong></td>
+        <td style="width: 35%;">: {{ $selectedUser->division?->name ?? '-' }}</td>
+      </tr>
+      <tr>
+        <td><strong>NIP/NIM</strong></td>
+        <td>: {{ $selectedUser->nip ?? '-' }}</td>
+        <td><strong>Jabatan</strong></td>
+        <td>: {{ $selectedUser->jobTitle?->name ?? '-' }}</td>
+      </tr>
+    </table>
+
+    <!-- Kalender Bulanan Pegawai -->
+    <div style="font-size: 9.5px; font-weight: bold; margin-bottom: 4px; color: #0f172a;">
+      Kalender Kehadiran — {{ $calendarData['monthLabel'] }}
+    </div>
+    <table class="cal-table">
+      <thead>
+        <tr>
+          <th>Senin</th>
+          <th>Selasa</th>
+          <th>Rabu</th>
+          <th>Kamis</th>
+          <th style="color: #15803d;">Jumat</th>
+          <th>Sabtu</th>
+          <th style="color: #b91c1c;">Minggu</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach ($calWeeks as $weekRow)
+          <tr>
+            @foreach ($weekRow as $cell)
+              @if ($cell === null)
+                <td class="cal-cell-empty"></td>
+              @else
+                <td class="{{ $cell['class'] }}">
+                  <span class="cal-day-num">{{ $cell['date']->format('d') }}</span>
+                  <span class="cal-day-code">{{ $cell['code'] }}</span>
+                </td>
+              @endif
+            @endforeach
+          </tr>
+        @endforeach
+      </tbody>
+    </table>
+
+    <!-- Ringkasan Bulanan -->
+    <table class="rekap-summary-table">
+      <tr>
+        <td class="cal-cell-H">Hadir (H+T)<span class="rekap-summary-val">{{ $calPresent + $calLate }}</span></td>
+        <td class="cal-cell-T">Terlambat (T)<span class="rekap-summary-val">{{ $calLate }}</span></td>
+        <td class="cal-cell-I">Izin (I)<span class="rekap-summary-val">{{ $calExcused }}</span></td>
+        <td class="cal-cell-S">Sakit (S)<span class="rekap-summary-val">{{ $calSick }}</span></td>
+        <td class="cal-cell-TT">Tanpa Tap (TT)<span class="rekap-summary-val">{{ $calIncomplete }}</span></td>
+        <td class="cal-cell-A">Alpa (A)<span class="rekap-summary-val">{{ $calAbsent }}</span></td>
+        <td class="cal-cell-L">Libur (L)<span class="rekap-summary-val">{{ $calHoliday }}</span></td>
+      </tr>
+    </table>
+
+    <!-- Tabel Rincian Periode Dipilih -->
+    <div style="font-size: 9.5px; font-weight: bold; margin-bottom: 4px; color: #0f172a;">
+      Rincian Presensi ({{ $month ? 'Bulanan' : ($week ? 'Mingguan' : 'Harian') }})
+    </div>
+    <table class="attendance-table">
+      <thead>
+        <tr>
+          <th style="width: 24px;">No.</th>
+          <th style="width: 70px;">Tanggal</th>
+          <th style="width: 65px;">Hari</th>
+          <th style="width: 65px;">Shift</th>
+          <th style="width: 45px;">Masuk</th>
+          <th style="width: 45px;">Pulang</th>
+          <th style="width: 75px;">Status</th>
+          <th>Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach ($dates as $idx => $d)
+          @php
+            $isHol = \App\Helpers::isHoliday($d);
+            $attItem = $empAttendances->firstWhere('date', $d->format('Y-m-d'));
+            $dStatus = $attItem['status'] ?? ($isHol ? 'holiday' : (!$d->isPast() ? '-' : 'absent'));
+            $statusText = match ($dStatus) {
+                'present' => 'Hadir',
+                'late' => 'Terlambat',
+                'excused' => 'Izin',
+                'sick' => 'Sakit',
+                'incomplete' => 'Tanpa Tap Pulang',
+                'absent' => 'Alpa',
+                'holiday' => 'Libur',
+                default => '-',
+            };
+          @endphp
+          <tr>
+            <td class="cell-center">{{ $idx + 1 }}</td>
+            <td class="cell-center">{{ $d->format('d/m/Y') }}</td>
+            <td>{{ $d->locale('id')->isoFormat('dddd') }}</td>
+            <td class="cell-center">{{ $attItem['shift'] ?? '-' }}</td>
+            <td class="cell-center">
+              {{ isset($attItem['time_in']) && $attItem['time_in'] ? Carbon::parse($attItem['time_in'])->format('H:i') : '-' }}
+            </td>
+            <td class="cell-center">
+              {{ isset($attItem['time_out']) && $attItem['time_out'] ? Carbon::parse($attItem['time_out'])->format('H:i') : '-' }}
+            </td>
+            <td class="cell-center">{{ $statusText }}</td>
+            <td>{{ $attItem['note'] ?? '-' }}</td>
+          </tr>
+        @endforeach
+      </tbody>
+    </table>
+  @else
   <!-- Tabel Absensi -->
   <table class="attendance-table">
     <thead>
       @if ($isPerDayFilter)
         <tr>
           <th style="width: 25px;">No.</th>
-          <th class="col-name">Nama Pegawai</th>
-          <th style="width: 80px;">NIP</th>
+          <th class="col-name">Nama Pengguna</th>
+          <th style="width: 80px;">NIP/NIM</th>
           <th>Divisi</th>
           <th>Jabatan</th>
           <th style="width: 50px;">Shift</th>
@@ -363,9 +652,9 @@
       @else
         <tr>
           <th rowspan="2" style="width: 25px;">No.</th>
-          <th rowspan="2" class="col-name">{{ $showUserDetail ? 'Nama Pegawai' : 'Nama Pegawai / Tanggal' }}</th>
+          <th rowspan="2" class="col-name">{{ $showUserDetail ? 'Nama Pengguna' : 'Nama Pengguna / Tanggal' }}</th>
           @if ($showUserDetail)
-            <th rowspan="2" style="width: 75px;">NIP</th>
+            <th rowspan="2" style="width: 75px;">NIP/NIM</th>
             <th rowspan="2">Divisi</th>
             <th rowspan="2">Jabatan</th>
           @endif
@@ -498,12 +787,13 @@
       @endforelse
     </tbody>
   </table>
+  @endif
 
   <!-- Bagian Bawah: Legenda & Tanda Tangan -->
   <table class="footer-table">
     <tr>
       <td style="width: 58%; vertical-align: top;">
-        @if (!$isPerDayFilter)
+        @if (!$isPerDayFilter || !empty($selectedUser))
           <table class="legend-box">
             <tr>
               <th colspan="2">Keterangan Simbol & Status Kehadiran:</th>

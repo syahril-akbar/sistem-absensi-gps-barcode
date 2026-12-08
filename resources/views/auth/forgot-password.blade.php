@@ -6,7 +6,7 @@
 
     <h1 class="text-center text-xl font-bold text-gray-900 dark:text-white">Lupa Kata Sandi</h1>
     <p class="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
-      Pengaturan ulang kata sandi dilakukan terpusat oleh Administrator demi keamanan akun pegawai dan peserta.
+      Pengaturan ulang kata sandi dilakukan terpusat oleh Administrator demi keamanan akun pengguna.
     </p>
 
     @if (session('error'))

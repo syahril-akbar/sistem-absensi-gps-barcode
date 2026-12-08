@@ -333,7 +333,7 @@
           </div>
 
           <div>
-            <x-label for="nip">NIP</x-label>
+            <x-label for="nip">NIP/NIM</x-label>
             <x-input id="nip" class="mt-1 block w-full rounded-xl" type="text" wire:model="form.nip"
               placeholder="12345678" required />
             @error('form.nip')
@@ -544,7 +544,7 @@
           </div>
 
           <div>
-            <x-label for="nip">NIP</x-label>
+            <x-label for="nip">NIP/NIM</x-label>
             <x-input id="nip" class="mt-1 block w-full rounded-xl" type="text" wire:model="form.nip"
               placeholder="12345678" required />
             @error('form.nip')
@@ -711,7 +711,7 @@
 
         <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="rounded-2xl bg-gray-50 p-3 dark:bg-gray-700">
-            <x-label for="nip" value="NIP" />
+            <x-label for="nip" value="NIP/NIM" />
             <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ $form->user->nip }}</p>
           </div>
           <div class="rounded-2xl bg-gray-50 p-3 dark:bg-gray-700">

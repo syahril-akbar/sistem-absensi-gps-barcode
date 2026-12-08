@@ -48,9 +48,9 @@
       </div>
 
       <div class="mt-4">
-        <x-label for="nip" value="{{ __('NIP') }}" />
+        <x-label for="nip" value="NIP/NIM" />
         <x-input id="nip" class="mt-2 block w-full rounded-xl" type="text" name="nip" :value="old('nip')"
-          autocomplete="nip" placeholder="Nomor Induk Pegawai" />
+          autocomplete="nip" placeholder="Nomor Induk Pegawai / Mahasiswa" />
       </div>
 
       <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">

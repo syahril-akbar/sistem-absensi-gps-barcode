@@ -1,9 +1,9 @@
-# Aplikasi Web Absensi Karyawan QR Code GPS
+# Sistem Absensi QR Code & GPS
 
-| ![Aplikasi Web Absensi Karyawan QR Code GPS](./screenshots/absensi-gps-barcode-social-preview.png) |
-| -------------------------------------------------------------------------------------------------- |
+| ![Sistem Absensi QR Code & GPS](./screenshots/absensi-gps-barcode-social-preview.png) |
+| -------------------------------------------------------------------------------------- |
 
-Aplikasi web absensi karyawan menggunakan QR Code dan GPS.
+Aplikasi web sistem absensi pengguna menggunakan QR Code dan GPS.
 
 ## Teknologi yang Digunakan
 
@@ -70,17 +70,17 @@ Aplikasi web absensi karyawan menggunakan QR Code dan GPS.
 Pilih salah satu opsi berikut:
 
 - Jalankan perintah `php artisan db:seed DatabaseSeeder` untuk menyiapkan data awal
-- Jalankan perintah `php artisan db:seed FakeDataSeeder` untuk menyiapkan data awal beserta data dummy (absensi & karyawan)
+- Jalankan perintah `php artisan db:seed FakeDataSeeder` untuk menyiapkan data awal beserta data dummy (absensi & pengguna)
 
 ## Fitur & Pratinjau
 
-### User/Karyawan
+### Pengguna
 
 | Scan Page                                | Scan Page (Mobile)                                     |
 | ---------------------------------------- | ------------------------------------------------------ |
 | ![Scan](./screenshots/presensi-scan.png) | ![Scan mobile](./screenshots/presensi-scan-mobile.png) |
 
-| Riwayat Absensi Karyawan                             | Pengajuan Izin                                      | Riwayat Pengajuan Izin                                              |
+| Riwayat Absensi Pengguna                             | Pengajuan Izin                                      | Riwayat Pengajuan Izin                                              |
 | ---------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------- |
 | ![Riwayat Absensi](./screenshots/presensi-user.jpeg) | ![Pengajuan Izin](./screenshots/pengajuan-izin.png) | ![Riwayat Pengajuan Izin](./screenshots/riwayat-pengajuan-izin.png) |
 
@@ -94,20 +94,20 @@ Pilih salah satu opsi berikut:
 | -------------------------------------- | -------------------------------------------------------------- |
 | ![Barcode](./screenshots/barcode.jpeg) | ![Create Edit Barcode](./screenshots/create-edit-barcode.jpeg) |
 
-| Absensi Karyawan                                    |                                                         |                                                       |
+| Absensi Pengguna                                    |                                                         |                                                       |
 | --------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------- |
 | Absensi per hari                                    | Absensi per minggu                                      | Absensi per bulan                                     |
 | ![Absensi per hari](./screenshots/absensi-hari.png) | ![Absensi per minggu](./screenshots/absensi-minggu.png) | ![Absensi per bulan](./screenshots/absensi-bulan.png) |
 
-| Data Karyawan                                 | Create/Edit Data Karyawan                                            |
+| Data Pengguna                                 | Create/Edit Data Pengguna                                            |
 | --------------------------------------------- | -------------------------------------------------------------------- |
-| ![Data Karyawan](./screenshots/karyawan.jpeg) | ![Create Edit Data Karyawan](./screenshots/create-edit-karyawan.png) |
+| ![Data Pengguna](./screenshots/karyawan.jpeg) | ![Create Edit Data Pengguna](./screenshots/create-edit-karyawan.png) |
 
 | Export/Import from/to XLSX                                       |                                                                                   |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Export/Import Data Karyawan & User                               | Export/Import Data Karyawan & User + Preview Data                                 |
-| ![Export/Import Data Karyawan](./screenshots/export-user.jpeg)   | ![Export/Import Data Karyawan + Preview](./screenshots/export-user-preview.jpeg)  |
-| Export/Import Data Absensi & User                                | Export/Import Data Absensi & User + Preview Data                                  |
+| Export/Import Data Pengguna                                      | Export/Import Data Pengguna + Preview Data                                        |
+| ![Export/Import Data Pengguna](./screenshots/export-user.jpeg)   | ![Export/Import Data Pengguna + Preview](./screenshots/export-user-preview.jpeg)  |
+| Export/Import Data Absensi & Pengguna                            | Export/Import Data Absensi & Pengguna + Preview Data                              |
 | ![Export/Import Data Absensi](./screenshots/export-absensi.jpeg) | ![Export/Import Data Absensi + Preview](./screenshots/export-absensi-preview.png) |
 
 | Pengajuan Izin (Admin)                                             | Detail Pengajuan Izin                                             |
@@ -119,7 +119,7 @@ Pilih salah satu opsi berikut:
 Fitur pembatasan login perangkat untuk mencegah titip absen. Device token (UUID) otomatis digenerate dan disimpan di localStorage browser saat login.
 
 - Login dari perangkat berbeda ditolak
-- Admin dapat mereset perangkat dari menu Employee
+- Admin dapat mereset perangkat dari menu Pengguna
 - Admin & superadmin tidak terpengaruh
 - Dapat dinonaktifkan via .env:
 
@@ -129,25 +129,25 @@ Fitur pembatasan login perangkat untuk mencegah titip absen. Device token (UUID)
 
 ### Status Incomplete
 
-Karyawan yang absen masuk tapi pulang sebelum jam shift berakhir akan mendapatkan status 'Tidak Tuntas' (incomplete), bukan 'Hadir'. Deteksi otomatis saat scan keluar.
+Pengguna yang absen masuk tapi pulang sebelum jam shift berakhir akan mendapatkan status 'Tidak Tuntas' (incomplete), bukan 'Hadir'. Deteksi otomatis saat scan keluar.
 
 ### Alur Pengajuan Izin
 
 Pengajuan izin tidak langsung disetujui, melainkan melalui proses approval:
 
-1. Karyawan mengajukan izin/sakit via form
+1. Pengguna mengajukan izin/sakit via form
 2. Status pengajuan: **Menunggu** (pending)
 3. Admin menyetujui atau menolak pengajuan
 4. Jika disetujui, data absensi otomatis terisi untuk rentang tanggal tersebut
-5. Karyawan dapat melihat status pengajuannya di halaman Riwayat Izin
+5. Pengguna dapat melihat status pengajuannya di halaman Riwayat Izin
 
 ### Integrasi Logbook Magang (`logbook.sidaengpumakassar.com`)
 
-Absensi terhubung dengan sistem **Logbook Magang** sebagai *single source of truth* untuk data pegawai, divisi, dan hari libur:
+Absensi terhubung dengan sistem **Logbook Magang** sebagai *single source of truth* untuk data pengguna, divisi, dan hari libur:
 
 - **Pengisian Setelah Absen Masuk & Gerbang Absen Keluar:** Segera setelah peserta berhasil absen masuk (`time_in` tercatat), peserta sudah dapat membuka dan mencicil draf logbook hari ini tanpa menunggu jam tertentu (`LOGBOOK_OPEN_TIME=00:00`). Saat peserta melakukan scan absen keluar, `ScanComponent` memverifikasi bahwa peserta telah mengirim (*submitted*/*approved*) logbook hari ini melalui endpoint internal `GET /api/internal/logbook-status` sebelum mencatat `time_out` (dilindungi transaksi + `lockForUpdate`).
 - **SSO Sekali Klik & Status Dinamis (`/logbook/sso`):** Kartu status di halaman Scan menampilkan tombol aksi dinamis sesuai progres logbook (`Isi Logbook`, `Lanjutkan Logbook`, atau `Lihat Logbook`) yang membuka di jendela yang sama (`_self`) agar mulus di PWA. Pengguna `admin` dan `superadmin` dapat mengakses manajemen Logbook melalui menu sidebar **Kelola Logbook**.
-- **Sinkronisasi Otomatis:** Perubahan/penambahan karyawan (`EmployeeComponent`), divisi (`DivisionComponent`), dan hari libur (`HolidayComponent`) otomatis disinkronkan ke Logbook. Untuk sinkronisasi massal awal jalankan:
+- **Sinkronisasi Otomatis:** Perubahan/penambahan pengguna (`EmployeeComponent`), divisi (`DivisionComponent`), dan hari libur (`HolidayComponent`) otomatis disinkronkan ke Logbook. Untuk sinkronisasi massal awal jalankan:
 
   ```sh
   php artisan logbook:bulk-sync
@@ -165,4 +165,4 @@ Absensi terhubung dengan sistem **Logbook Magang** sebagai *single source of tru
   LOGBOOK_BYPASS_ON_OUTAGE=false
   ```
 
-<!-- ![Aplikasi Web Absensi Karyawan QR Code GPS](./screenshots/hero.png) -->
+<!-- ![Sistem Absensi QR Code & GPS](./screenshots/hero.png) -->

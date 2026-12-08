@@ -8,9 +8,9 @@ class Settings
 {
     public const DEFAULTS = [
         'pwa.enabled' => '1',
-        'pwa.name' => 'Absensi Karyawan',
+        'pwa.name' => 'Sistem Absensi',
         'pwa.short_name' => 'Absensi',
-        'pwa.description' => 'Aplikasi absensi karyawan berbasis GPS & Barcode',
+        'pwa.description' => 'Aplikasi absensi pengguna berbasis GPS & Barcode',
         'pwa.theme_color' => '#4f46e5',
         'pwa.background_color' => '#eef2ff',
         'pwa.display' => 'standalone',

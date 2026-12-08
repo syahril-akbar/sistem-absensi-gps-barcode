@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 class LeaveRequest extends Model
 {
     use HasFactory;
+
     protected $fillable = [
         'user_id',
         'type',
@@ -63,10 +64,12 @@ class LeaveRequest extends Model
         ?string $date = null,
         ?string $division = null,
         ?string $jobTitle = null,
+        ?string $userId = null,
         ?string $search = null,
     ): Builder {
         $query->when($status && $status !== 'all', fn (Builder $q) => $q->where('status', $status));
         $query->when($type && $type !== 'all', fn (Builder $q) => $q->where('type', $type));
+        $query->when($userId, fn (Builder $q) => $q->where('user_id', $userId));
 
         try {
             if ($date) {
@@ -92,7 +95,7 @@ class LeaveRequest extends Model
         $query->when($jobTitle, fn (Builder $q) => $q->whereHas('user', fn (Builder $u) => $u->where('job_title_id', $jobTitle)));
 
         $query->when($search, function (Builder $q) use ($search) {
-            $term = '%' . trim($search) . '%';
+            $term = '%'.trim($search).'%';
             $q->where(function (Builder $sub) use ($term) {
                 $sub->where('note', 'like', $term)
                     ->orWhere('rejection_reason', 'like', $term)

@@ -6,10 +6,10 @@
     display: none;
 }
 
-/* Thin subtle scrollbar */
+/* Ultra-thin subtle scrollbar */
 ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 4px;
+    height: 4px;
 }
 
 ::-webkit-scrollbar-track {
@@ -17,28 +17,31 @@
 }
 
 ::-webkit-scrollbar-thumb {
-    background-color: rgb(203 213 225);
+    background-color: rgba(148, 163, 184, 0.3);
     border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(148 163 184);
+    background-color: rgba(100, 116, 139, 0.55);
 }
 
 .dark ::-webkit-scrollbar-thumb {
-    background-color: rgb(71 85 105);
+    background-color: rgba(100, 116, 139, 0.35);
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(100 116 139);
+    background-color: rgba(148, 163, 184, 0.55);
 }
 
-* {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(203 213 225) transparent;
-}
+/* Firefox fallback without overriding Chromium ::-webkit-scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
 
-.dark * {
-    scrollbar-color: rgb(71 85 105) transparent;
+    .dark * {
+        scrollbar-color: rgba(100, 116, 139, 0.4) transparent;
+    }
 }
 

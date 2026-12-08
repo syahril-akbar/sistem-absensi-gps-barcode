@@ -11,7 +11,7 @@ class SendCheckoutReminders extends Command
 {
     protected $signature = 'attendance:send-checkout-reminders';
 
-    protected $description = 'Kirim pengingat Web Push kepada karyawan sebelum jam pulang jika belum absen pulang';
+    protected $description = 'Kirim pengingat Web Push kepada pengguna sebelum jam pulang jika belum absen pulang';
 
     public function handle(WebPushService $webPushService): int
     {
@@ -65,7 +65,7 @@ class SendCheckoutReminders extends Command
             }
         }
 
-        $this->info("Pengingat pulang terkirim ke {$notifiedUsers} karyawan.");
+        $this->info("Pengingat pulang terkirim ke {$notifiedUsers} pengguna.");
 
         return self::SUCCESS;
     }

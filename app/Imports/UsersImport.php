@@ -6,6 +6,7 @@ use App\Models\Division;
 use App\Models\Education;
 use App\Models\JobTitle;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\SkipsOnFailure;
@@ -14,16 +15,12 @@ use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
 use Maatwebsite\Excel\Validators\Failure;
 
-class UsersImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFailure
+class UsersImport implements SkipsOnFailure, ToModel, WithHeadingRow, WithValidation
 {
-    public function __construct(public bool $save = true)
-    {
-    }
+    public function __construct(public bool $save = true) {}
 
     /**
-     * @param array $row
-     *
-     * @return \Illuminate\Database\Eloquent\Model|null
+     * @return Model|null
      */
     public function model(array $row)
     {
@@ -35,7 +32,7 @@ class UsersImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFai
             ?? Education::create(['name' => $row['education']])?->id;
         $user = (new User)->forceFill([
             'id' => isset($row['id']) ? $row['id'] : null,
-            'nip' => $row['nip'],
+            'nip' => $row['nip'] ?? $row['nipnim'] ?? null,
             'name' => $row['name'],
             'email' => $row['email'],
             'phone' => $row['phone'],
@@ -55,7 +52,17 @@ class UsersImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFai
         if ($this->save) {
             $user->save();
         }
+
         return $user;
+    }
+
+    public function prepareForValidation(array $data, int $index): array
+    {
+        if (! isset($data['nip']) && isset($data['nipnim'])) {
+            $data['nip'] = $data['nipnim'];
+        }
+
+        return $data;
     }
 
     public function rules(): array
@@ -72,7 +79,5 @@ class UsersImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFai
         ];
     }
 
-    public function onFailure(Failure ...$failures)
-    {
-    }
+    public function onFailure(Failure ...$failures) {}
 }

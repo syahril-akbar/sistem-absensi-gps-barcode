@@ -1,36 +1,39 @@
 @if (!Auth::user()->isAdmin)
   <nav
-    class="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-gray-700 dark:bg-gray-800/95 sm:hidden">
-    <div class="grid grid-cols-5">
-      <a href="{{ route('home') }}"
-        class="flex flex-col items-center gap-1 py-2 text-xs font-medium {{ request()->routeIs('home') ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400' }}">
-        <x-heroicon-o-home class="h-6 w-6" />
-        Beranda
-      </a>
-      <a href="{{ route('attendance-history') }}"
-        class="flex flex-col items-center gap-1 py-2 text-xs font-medium {{ request()->routeIs('attendance-history') ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400' }}">
-        <x-heroicon-o-clock class="h-6 w-6" />
-        Riwayat
-      </a>
-      <a href="{{ route('apply-leave') }}"
-        class="flex flex-col items-center gap-1 py-2 text-xs font-medium {{ request()->routeIs('apply-leave', 'leave-history') ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400' }}">
-        <x-heroicon-o-envelope-open class="h-6 w-6" />
-        <span class="whitespace-nowrap">Izin</span>
-      </a>
-      <a href="{{ route('logbook.sso') }}"
-        class="flex flex-col items-center gap-1 py-2 text-xs font-medium text-gray-500 dark:text-gray-400">
-        <x-heroicon-o-book-open class="h-6 w-6" />
-        <span class="whitespace-nowrap">Logbook</span>
-      </a>
-      <a href="{{ route('profile.show') }}"
-        class="flex flex-col items-center gap-1 py-2 text-xs font-medium {{ request()->routeIs('profile.show') ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400' }}">
-        <x-heroicon-o-user class="h-6 w-6" />
-        Profil
-      </a>
+    aria-label="Navigasi bawah"
+    class="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:hidden">
+    <div class="pointer-events-auto mx-auto max-w-md rounded-2xl border border-gray-200 bg-white p-1.5 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+      <div class="grid grid-cols-5 gap-1">
+        <a href="{{ route('home') }}"
+          class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors {{ request()->routeIs('home') ? 'bg-[#0B3D91] font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white' : 'font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200' }}">
+          <x-heroicon-o-home class="h-5 w-5" />
+          <span>Beranda</span>
+        </a>
+        <a href="{{ route('attendance-history') }}"
+          class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors {{ request()->routeIs('attendance-history') ? 'bg-[#0B3D91] font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white' : 'font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200' }}">
+          <x-heroicon-o-clock class="h-5 w-5" />
+          <span>Riwayat</span>
+        </a>
+        <a href="{{ route('apply-leave') }}"
+          class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors {{ request()->routeIs('apply-leave', 'leave-history') ? 'bg-[#0B3D91] font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white' : 'font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200' }}">
+          <x-heroicon-o-envelope-open class="h-5 w-5" />
+          <span class="whitespace-nowrap">Izin</span>
+        </a>
+        <a href="{{ route('logbook.sso') }}"
+          class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200">
+          <x-heroicon-o-book-open class="h-5 w-5" />
+          <span class="whitespace-nowrap">Logbook</span>
+        </a>
+        <a href="{{ route('profile.show') }}"
+          class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors {{ request()->routeIs('profile.show') ? 'bg-[#0B3D91] font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white' : 'font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200' }}">
+          <x-heroicon-o-user class="h-5 w-5" />
+          <span>Profil</span>
+        </a>
+      </div>
     </div>
   </nav>
 @else
-  <div x-data="{ adminMenuOpen: false }" class="sm:hidden">
+  <div x-data="{ adminMenuOpen: false }" class="lg:hidden">
     {{-- Admin Mobile Drawer Sheet --}}
     <div x-show="adminMenuOpen" x-cloak @keydown.escape.window="adminMenuOpen = false"
       class="fixed inset-0 z-50 bg-gray-900/40 p-3 backdrop-blur-xs" @click.self="adminMenuOpen = false">
@@ -114,37 +117,39 @@
       </div>
     </div>
 
-    {{-- Admin Fixed Bottom Navigation Bar --}}
+    {{-- Admin Floating Bottom Navigation Dock --}}
     <nav
       aria-label="Navigasi admin bawah"
-      class="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-gray-700 dark:bg-gray-800/95">
-      <div class="grid grid-cols-5">
-        <a href="{{ route('admin.dashboard') }}"
-          class="flex flex-col items-center gap-1 py-2 text-[11px] font-medium {{ request()->routeIs('admin.dashboard') ? 'font-semibold text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400' }}">
-          <x-heroicon-o-squares-2x2 class="h-5 w-5" />
-          <span>Beranda</span>
-        </a>
-        <a href="{{ route('admin.attendances') }}"
-          class="flex flex-col items-center gap-1 py-2 text-[11px] font-medium {{ request()->routeIs('admin.attendances') ? 'font-semibold text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400' }}">
-          <x-heroicon-o-clock class="h-5 w-5" />
-          <span>Absensi</span>
-        </a>
-        <a href="{{ route('admin.employees') }}"
-          class="flex flex-col items-center gap-1 py-2 text-[11px] font-medium {{ request()->routeIs('admin.employees') ? 'font-semibold text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400' }}">
-          <x-heroicon-o-users class="h-5 w-5" />
-          <span>Pengguna</span>
-        </a>
-        <a href="{{ route('admin.leave-requests') }}"
-          class="flex flex-col items-center gap-1 py-2 text-[11px] font-medium {{ request()->routeIs('admin.leave-requests') ? 'font-semibold text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400' }}">
-          <x-heroicon-o-envelope-open class="h-5 w-5" />
-          <span>Izin</span>
-        </a>
-        <button type="button" @click="adminMenuOpen = !adminMenuOpen"
-          class="flex flex-col items-center gap-1 py-2 text-[11px] font-medium"
-          :class="adminMenuOpen ? 'font-semibold text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400'">
-          <x-heroicon-o-bars-3 class="h-5 w-5" />
-          <span>Menu</span>
-        </button>
+      class="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div class="pointer-events-auto mx-auto max-w-md rounded-2xl border border-gray-200 bg-white p-1.5 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+        <div class="grid grid-cols-5 gap-1">
+          <a href="{{ route('admin.dashboard') }}"
+            class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-[#0B3D91] font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white' : 'font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200' }}">
+            <x-heroicon-o-squares-2x2 class="h-5 w-5" />
+            <span>Beranda</span>
+          </a>
+          <a href="{{ route('admin.attendances') }}"
+            class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors {{ request()->routeIs('admin.attendances') ? 'bg-[#0B3D91] font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white' : 'font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200' }}">
+            <x-heroicon-o-clock class="h-5 w-5" />
+            <span>Absensi</span>
+          </a>
+          <a href="{{ route('admin.employees') }}"
+            class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors {{ request()->routeIs('admin.employees') ? 'bg-[#0B3D91] font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white' : 'font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200' }}">
+            <x-heroicon-o-users class="h-5 w-5" />
+            <span>Pengguna</span>
+          </a>
+          <a href="{{ route('admin.leave-requests') }}"
+            class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors {{ request()->routeIs('admin.leave-requests') ? 'bg-[#0B3D91] font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white' : 'font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200' }}">
+            <x-heroicon-o-envelope-open class="h-5 w-5" />
+            <span>Izin</span>
+          </a>
+          <button type="button" @click="adminMenuOpen = !adminMenuOpen"
+            class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors"
+            :class="adminMenuOpen ? 'bg-[#0B3D91] font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white' : 'font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200'">
+            <x-heroicon-o-bars-3 class="h-5 w-5" />
+            <span>Menu</span>
+          </button>
+        </div>
       </div>
     </nav>
   </div>

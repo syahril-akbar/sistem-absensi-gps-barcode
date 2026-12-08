@@ -36,7 +36,7 @@
         <div>
           <h3 class="text-base font-bold text-gray-900 dark:text-white">Mode Darurat Validasi Logbook</h3>
           <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Aktifkan hanya saat layanan Logbook mengalami gangguan agar pegawai tetap dapat absen keluar.
+            Aktifkan hanya saat layanan Logbook mengalami gangguan agar pengguna tetap dapat absen keluar.
             Setiap absen keluar yang dilewati tetap dicatat pada catatan kehadiran.
           </p>
         </div>
